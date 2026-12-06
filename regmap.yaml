@@ -3,13 +3,11 @@ contract: { aw: 8, dw: 32 }
 base: 0x1000E000
 size: 0x100
 params: [maxWidth]
-# 复位后的模型是 CRC-8/MAXIM-DOW（1-Wire 用的那个）：宽度 8 对每一个 maxWidth 都合法
 regs:
   - name: ctrl
     offset: 0x00
     desc: write start to begin again from the seed
     fields:
-      # swmod 是「这个寄存器被写过」、不看写的值；要「写 1 才重来」得带上写进来的值（can、gzip 同一个坑）
       - { name: start, bits: "0:0", sw: w, hw: na, swmod: true, wrdata: true, reset: 0 }
   - name: cfg
     offset: 0x04
@@ -38,3 +36,20 @@ regs:
     offset: 0x18
     desc: CRC of the bytes fed since start, after reflection and the final XOR
     fields: [ { name: val, width: maxWidth, sw: r, hw: w, volatile: true } ]
+  - name: word_data
+    offset: 0x1C
+    desc: write 32-bit word (4 bytes LSB-first) to feed CRC
+    feature: wordFeed
+    fields: [ { name: val, width: 32, sw: w, hw: na, swmod: true, wrdata: true, reset: 0 } ]
+  - name: arch_id
+    offset: 0xF4
+    desc: architecture identifier
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: cap
+    offset: 0xF8
+    desc: hardware capability mask
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: version
+    offset: 0xFC
+    desc: IP version
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]

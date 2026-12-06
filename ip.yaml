@@ -1,6 +1,6 @@
 name: crc
 version: 0.1.0
-spec: '0.1'
+spec: '0.3'
 kind: ip
 lang:
 - bsv
@@ -8,8 +8,7 @@ lang:
 identity:
   slug: crc-tapeout-bsv
   display_name: Programmable CRC engine
-  summary: CRC engine programmed at run time with width, polynomial, seed, 
-    reflection and final XOR.
+  summary: CRC engine programmed at run time with width, polynomial, seed, reflection, final XOR, 32-bit word feed, and StreamSnk input.
   category: peripheral
   subcategories:
   - crc
@@ -24,8 +23,6 @@ contract:
     aw: 8
     dw: 32
 params:
-  # 寄存器的位宽，也是软件能选的最大宽度。CRC-8 以下的用途（1-Wire、SD 的 CRC-7）
-  # 不必为 32 位的多项式与移位付面积
   maxWidth:
     type: int
     default: 32
@@ -33,15 +30,15 @@ params:
     - 8
     - 32
 features:
-  # 关掉之后 refin/refout 两位不存在，只剩不反射的算法：少一对翻转的多路选择
   reflect:
     type: bool
     default: true
-    area:
-      per: maxWidth
-      points:
-        '8': 38.08
-        '32': -43.68
+  wordFeed:
+    type: bool
+    default: false
+  stream:
+    type: bool
+    default: false
 emit:
 - kind: bsv
   package: Crc
@@ -49,54 +46,16 @@ emit:
   config_type: CrcCfg
   interface: CrcIfc
   ctrl: regs
+  pins:
+  - name: snk
+    type: StreamSnk
+    targs:
+    - 8
+    - 1
+    when:
+      stream: true
 - kind: verilog-flat
   bus: apb4
 deps:
   hwcore: ^0.1
   amba: ^0.1
-area:
-  base:
-    per: maxWidth
-    points:
-      '8': 1335.88
-      '32': 4446.4
-  margin: 0.044
-  model: points-additive
-  error:
-    bound: 0.044
-    sign: over
-    note: first measured by ran recal --init at the range ends and the default 
-      of each parameter; the margin is the worst underestimate at 2 off-grid 
-      probes
-  measured:
-  - at:
-      maxWidth: 8
-      reflect: false
-    um2: 1335.88
-  - at:
-      maxWidth: 32
-      reflect: false
-    um2: 4446.4
-  - at:
-      maxWidth: 8
-      reflect: true
-    um2: 1373.96
-  - at:
-      maxWidth: 32
-      reflect: true
-    um2: 4402.72
-  - at:
-      maxWidth: 20
-      reflect: false
-    um2: 2874.48
-  - at:
-      maxWidth: 20
-      reflect: true
-    um2: 3012.8
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-15'
-    toolchain: bsc 2026.01 · yosys 0.68+195 · ecc 0.1.0a11
-    gen_digest: sha256:173b351a1d11a2aa

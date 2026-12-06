@@ -19,6 +19,9 @@ label = cfg.get("label", "")
 knobs = cfg.get("knobs", {})
 maxw = int(knobs.get("maxWidth", 32))
 reflect = bool(knobs.get("reflect", True))
+word_feed = bool(knobs.get("wordFeed", False))
+stream = bool(knobs.get("stream", False))
+cap_val = ((1 if stream else 0) << 10) | ((1 if word_feed else 0) << 9) | ((1 if reflect else 0) << 8) | (maxw & 0xFF)
 
 # (名字, 宽度, 多项式, 初值, refin, refout, xorout, 校验值)——RevEng 目录原文
 MODELS = [
@@ -31,7 +34,8 @@ MODELS = [
     ("CRC-32/ISCSI", 32, 0x1EDC6F41, 0xFFFFFFFF, True, True, 0xFFFFFFFF, 0xE3069283),
 ]
 MSG = b"123456789"
-CTRL, CFG, POLY, SEED, XOROUT, DATA, RESULT = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18
+CTRL, CFG, POLY, SEED, XOROUT, DATA, RESULT, WDATA = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C
+ARCH_ID, CAP, VERSION = 0xF4, 0xF8, 0xFC
 
 
 def ref(w, poly, seed, rin, rout, xo, data):
@@ -56,13 +60,29 @@ if not reflect:
     n, w, p, s, ri, ro, x, _ = MODELS[1]
     cases.append((f"{n} with reflect off", w, p, s, ri, ro, x, ref(w, p, s, False, False, x, MSG)))
 
-ops = []            # (类别, 地址, 数据, 第几个模型)：0 写、1 空一拍、2 读并比较
+ops = []            # (类别, 地址, 数据, 第几个模型)：0 写、1 空一拍、2 读并比较、3 StreamSnk
+ops += [(2, ARCH_ID, 0x06000018, 0), (2, CAP, cap_val, 0), (2, VERSION, 0x00010000, 0)]
 for i, (n, w, p, s, ri, ro, x, want) in enumerate(cases):
     ops += [(0, CFG, w | (int(ri) << 8) | (int(ro) << 9), i),
             (0, POLY, p, i), (0, SEED, s, i), (0, XOROUT, x, i), (0, CTRL, 1, i)]
     # 喂到第四个字节时往 ctrl 写 0：start 是写 1 才重来，写 0 若也重来，结果就成了 "56789" 的 CRC
     ops += [(0, DATA, b, i) for b in MSG[:4]] + [(0, CTRL, 0, i)] + [(0, DATA, b, i) for b in MSG[4:]]
     ops += [(1, 0, 0, i), (1, 0, 0, i), (2, RESULT, want, i)]
+if word_feed and cases:
+    n, w, p, s, ri, ro, x, want = cases[0]
+    w0 = int.from_bytes(MSG[0:4], "little")
+    w1 = int.from_bytes(MSG[4:8], "little")
+    ops += [(0, CFG, w | (int(ri) << 8) | (int(ro) << 9), 0),
+            (0, POLY, p, 0), (0, SEED, s, 0), (0, XOROUT, x, 0), (0, CTRL, 1, 0),
+            (0, WDATA, w0, 0), (0, WDATA, w1, 0), (0, DATA, MSG[8], 0),
+            (1, 0, 0, 0), (1, 0, 0, 0), (2, RESULT, want, 0)]
+if stream and cases:
+    n, w, p, s, ri, ro, x, want = cases[0]
+    ops += [(0, CFG, w | (int(ri) << 8) | (int(ro) << 9), 0),
+            (0, POLY, p, 0), (0, SEED, s, 0), (0, XOROUT, x, 0), (0, CTRL, 1, 0),
+            (1, 0, 0, 0)]
+    ops += [(3, 0, b | (0x100 if j == len(MSG) - 1 else 0), 0) for j, b in enumerate(MSG)]
+    ops += [(1, 0, 0, 0), (1, 0, 0, 0), (2, RESULT, want, 0)]
 
 body = "\n".join(f"    16'd{j}: return Op {{ kind: {k}, addr: 8'h{a:02X}, data: 32'h{d:08X}, idx: {i} }};"
                  for j, (k, a, d, i) in enumerate(ops))
@@ -75,6 +95,7 @@ txt = f'''package Crc{label}Tb;
 // 由 htest/mkcrctb.py 生成，勿手改。这一点：maxWidth={maxw} reflect={reflect}
 
 import RegIf::*;
+import Stream::*;
 import Crc::*;
 
 typedef struct {{
@@ -100,7 +121,7 @@ endfunction
 
 (* synthesize *)
 module mkCrc{label}Tb(Empty);
-  CrcIfc#(8, 32, {maxw}) d <- mkCrc(CrcCfg {{ reflect: {"True" if reflect else "False"} }});
+  CrcIfc#(8, 32, {maxw}) d <- mkCrc(CrcCfg {{ reflect: {"True" if reflect else "False"}, wordFeed: {"True" if word_feed else "False"}, stream: {"True" if stream else "False"} }});
 
   Reg#(Bit#(16)) pc  <- mkReg(0);
   Reg#(Bool)     bad <- mkReg(False);
@@ -112,6 +133,7 @@ module mkCrc{label}Tb(Empty);
       $finish(bad ? 1 : 0);
     end else begin
       Op o = op(pc);
+      d.snk.beat(o.kind == 3, Beat {{ data: o.data[7:0], keep: 1'b1, last: o.data[8] == 1'b1 }});
       case (o.kind)
         0: begin
           let _ <- d.regs.access(RegReq {{ addr: o.addr, write: True, wdata: o.data, wstrb: '1 }});
