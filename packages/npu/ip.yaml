@@ -1,12 +1,14 @@
 name: npu
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bsv
 identity:
-  slug: npu-tapeout-bsv
+  slug: npu-openxirang-bsv
   display_name: INT8 systolic MAC NPU accelerator
-  summary: Parameterized dim x dim INT8-to-INT32 MAC array accelerator with multi-tile accumulation, hardware ReLU and right-shift quantization.
+  summary: Parameterized dim x dim INT8-to-INT32 MAC array accelerator with multi-tile
+    accumulation, hardware ReLU and right-shift quantization.
   category: accelerator
   subcategories:
   - npu
@@ -28,7 +30,9 @@ params:
   dim:
     type: int
     default: 4
-    range: [2, 8]
+    range:
+    - 2
+    - 8
 features:
   relu:
     type: bool
@@ -46,5 +50,6 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+dev_deps:
   amba: ^0.1

@@ -1,14 +1,16 @@
 name: hwpe
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang:
 - bsv
 - bh
 identity:
   slug: hwpe-xirang-bsv
   display_name: PULP HWPE Streaming MAC Accelerator
-  summary: 3D strided address generator and fixed-point MAC engine in BSV and BH wrapped onto PULP OBI.
+  summary: 3D strided address generator and fixed-point MAC engine in BSV and BH wrapped
+    onto PULP OBI.
   category: accelerator
   subcategories:
   - hwpe
@@ -31,7 +33,9 @@ params:
   macLanes:
     type: int
     default: 2
-    range: [1, 4]
+    range:
+    - 1
+    - 4
 features:
   doubleBuf:
     type: bool
@@ -56,5 +60,6 @@ emit:
 - kind: verilog-flat
   bus: obi
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+dev_deps:
   obi: ^0.1

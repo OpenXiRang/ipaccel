@@ -1,12 +1,14 @@
 name: cvfpu
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bh
 identity:
   slug: cvfpu-xirang-bsv
   display_name: Parameterized IEEE-754 FPU
-  summary: OpenHW CVFPU-inspired IEEE-754 single and half-precision arithmetic unit in Bluespec Haskell.
+  summary: OpenHW CVFPU-inspired IEEE-754 single and half-precision arithmetic unit
+    in Bluespec Haskell.
   category: dsp
   subcategories:
   - fpu
@@ -28,7 +30,9 @@ params:
   lanes:
     type: int
     default: 1
-    range: [1, 4]
+    range:
+    - 1
+    - 4
 features:
   fp16:
     type: bool
@@ -53,5 +57,6 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+dev_deps:
   amba: ^0.1

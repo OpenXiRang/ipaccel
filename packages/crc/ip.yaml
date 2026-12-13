@@ -1,14 +1,16 @@
 name: crc
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang:
 - bsv
 - bh
 identity:
-  slug: crc-tapeout-bsv
+  slug: crc-openxirang-bsv
   display_name: Programmable CRC engine
-  summary: CRC engine programmed at run time with width, polynomial, seed, reflection, final XOR, 32-bit word feed, and StreamSnk input.
+  summary: CRC engine programmed at run time with width, polynomial, seed, reflection,
+    final XOR, 32-bit word feed, and StreamSnk input.
   category: peripheral
   subcategories:
   - crc
@@ -57,5 +59,7 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+  xrmath: ^0.1
+dev_deps:
   amba: ^0.1
