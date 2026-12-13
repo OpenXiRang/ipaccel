@@ -1,0 +1,12 @@
+xirang-workspace: 1
+members:
+  - packages/rocc
+  - packages/cvfpu
+  - packages/hwpe
+  - packages/npu
+  - packages/crc
+  - packages/fec
+  - packages/gzip
+  - packages/fft
+  - packages/fir
+  - packages/cordic
