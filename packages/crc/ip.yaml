@@ -1,0 +1,61 @@
+name: crc
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang:
+- bsv
+- bh
+identity:
+  slug: crc-tapeout-bsv
+  display_name: Programmable CRC engine
+  summary: CRC engine programmed at run time with width, polynomial, seed, reflection, final XOR, 32-bit word feed, and StreamSnk input.
+  category: peripheral
+  subcategories:
+  - crc
+  ip_family: crc
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+params:
+  maxWidth:
+    type: int
+    default: 32
+    range:
+    - 8
+    - 32
+features:
+  reflect:
+    type: bool
+    default: true
+  wordFeed:
+    type: bool
+    default: false
+  stream:
+    type: bool
+    default: false
+emit:
+- kind: bsv
+  package: Crc
+  module: mkCrc
+  config_type: CrcCfg
+  interface: CrcIfc
+  ctrl: regs
+  pins:
+  - name: snk
+    type: StreamSnk
+    targs:
+    - 8
+    - 1
+    when:
+      stream: true
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
