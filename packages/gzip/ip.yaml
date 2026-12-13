@@ -1,0 +1,50 @@
+name: gzip
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang:
+- bsv
+- bh
+identity:
+  slug: gzip-tapeout-bsv
+  display_name: Gzip decompressor
+  summary: Decompresses one gzip member fed byte by byte over the register 
+    interface, with DEFLATE stored, fixed and dynamic blocks and CRC-32 and size
+    checks.
+  category: accelerator
+  subcategories:
+  - compression
+  ip_family: gzip
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+  irq:
+  - name: irq
+    kind: level
+params:
+  # 滑动窗口 2^winBits 字节，寄存器堆实现。DEFLATE 的距离最远 32 KiB，要那么大得等 SRAM 宏；
+  # 窗口之外的引用报错。下限 10：测试向量用同样大小的 zlib 窗口压，zlib 的原始 DEFLATE 窗口最小做不到 8
+  winBits:
+    type: int
+    default: 11
+    range:
+    - 10
+    - 11
+emit:
+- kind: bsv
+  package: Gzip
+  module: mkGzip
+  config_type: GzipCfg
+  interface: GzipIfc
+  ctrl: regs
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
