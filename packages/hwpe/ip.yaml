@@ -19,7 +19,7 @@ identity:
   ip_family: hwpe
   integration_profile:
   - obi-slave
-  maturity: simulated
+  maturity: formal
 contract:
   version: 1
   ctrl:
